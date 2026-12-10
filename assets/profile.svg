@@ -34,22 +34,25 @@ text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC"
 <g class="in" style="animation-delay:1.21s"><rect x="418.96000000000004" y="166" width="66.5" height="26" rx="13" fill="#efe6d3"/>
 <text x="452.2" y="183" font-size="12" text-anchor="middle">Node.js</text></g>
 <text x="40" y="216" class="label">LANGUAGES</text>
-<text x="760" y="216" font-size="11" text-anchor="end" fill="#6b7280">by 11 repos · incl. private</text>
-<rect x="40.0" y="226" width="325.3" height="8" rx="2" fill="#3178c6" class="grow" style="animation-delay:0.90s"/>
-<rect x="367.3" y="226" width="194.4" height="8" rx="2" fill="#f1e05a" class="grow" style="animation-delay:1.02s"/>
-<rect x="563.6" y="226" width="63.5" height="8" rx="2" fill="#fcb32c" class="grow" style="animation-delay:1.14s"/>
-<rect x="629.1" y="226" width="63.5" height="8" rx="2" fill="#e34c26" class="grow" style="animation-delay:1.26s"/>
-<rect x="694.5" y="226" width="63.5" height="8" rx="2" fill="#b07219" class="grow" style="animation-delay:1.38s"/>
+<text x="760" y="216" font-size="11" text-anchor="end" fill="#6b7280">by 12 repos · incl. private</text>
+<rect x="40.0" y="226" width="298.0" height="8" rx="2" fill="#3178c6" class="grow" style="animation-delay:0.90s"/>
+<rect x="340.0" y="226" width="178.0" height="8" rx="2" fill="#f1e05a" class="grow" style="animation-delay:1.02s"/>
+<rect x="520.0" y="226" width="58.0" height="8" rx="2" fill="#3572A5" class="grow" style="animation-delay:1.14s"/>
+<rect x="580.0" y="226" width="58.0" height="8" rx="2" fill="#fcb32c" class="grow" style="animation-delay:1.26s"/>
+<rect x="640.0" y="226" width="58.0" height="8" rx="2" fill="#e34c26" class="grow" style="animation-delay:1.38s"/>
+<rect x="700.0" y="226" width="58.0" height="8" rx="2" fill="#b07219" class="grow" style="animation-delay:1.50s"/>
 <circle cx="44" cy="248" r="4" fill="#3178c6"/>
 <text x="53" y="252" font-size="12">TypeScript <tspan fill="#6b7280">5</tspan></text>
 <circle cx="146.32" cy="248" r="4" fill="#f1e05a"/>
 <text x="155.32" y="252" font-size="12">JavaScript <tspan fill="#6b7280">3</tspan></text>
-<circle cx="248.64" cy="248" r="4" fill="#fcb32c"/>
-<text x="257.64" y="252" font-size="12">MDX <tspan fill="#6b7280">1</tspan></text>
-<circle cx="306.44" cy="248" r="4" fill="#e34c26"/>
-<text x="315.44" y="252" font-size="12">HTML <tspan fill="#6b7280">1</tspan></text>
-<circle cx="370.6" cy="248" r="4" fill="#b07219"/>
-<text x="379.6" y="252" font-size="12">Java <tspan fill="#6b7280">1</tspan></text>
+<circle cx="248.64" cy="248" r="4" fill="#3572A5"/>
+<text x="257.64" y="252" font-size="12">Python <tspan fill="#6b7280">1</tspan></text>
+<circle cx="325.52" cy="248" r="4" fill="#fcb32c"/>
+<text x="334.52" y="252" font-size="12">MDX <tspan fill="#6b7280">1</tspan></text>
+<circle cx="383.32" cy="248" r="4" fill="#e34c26"/>
+<text x="392.32" y="252" font-size="12">HTML <tspan fill="#6b7280">1</tspan></text>
+<circle cx="447.48" cy="248" r="4" fill="#b07219"/>
+<text x="456.48" y="252" font-size="12">Java <tspan fill="#6b7280">1</tspan></text>
 <g class="in" style="animation-delay:1.33s"><rect x="40" y="274" width="352" height="128" rx="12" fill="#f4eee1" stroke="#e8dfcc"/>
 <text x="58" y="300" class="label">OPEN SOURCE · MERGED</text>
 <text x="58" y="324" font-size="16" font-weight="700">stablyai/orca</text>

@@ -9,9 +9,10 @@ const stars = `${Math.floor(starsRaw / 1000)}k`
 // 语言比例：按自己的（非 fork）仓库主语言计数，含私有仓库，卡片上写明口径
 const repoLangs = JSON.parse(
   execSync(
-    'gh repo list sovaimhunter --source --limit 200 --json primaryLanguage'
+    'gh repo list sovaimhunter --source --limit 200 --json name,primaryLanguage'
   ).toString()
 )
+  .filter((r) => r.name !== 'sovaimhunter') // 主页仓库本身不算
   .map((r) => r.primaryLanguage?.name)
   .filter(Boolean)
 const langCount = {}
