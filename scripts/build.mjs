@@ -31,7 +31,6 @@ const CHIP_ICON = {
   TypeScript: ['TS', '#3178c6'],
   React: ['⚛', '#149eca'],
   LangGraph: ['LG', '#2f6f63'],
-  Milvus: ['Mv', '#0ea5e9'],
   'Node.js': ['N', '#5fa04e'],
 }
 
@@ -58,7 +57,7 @@ const data = {
     'Master of IT @ The University of Melbourne · 2027 (expected)',
     'B.Eng. CS @ Guangdong University of Technology',
   ],
-  chips: ['Python', 'TypeScript', 'React', 'LangGraph', 'Milvus', 'Node.js'],
+  chips: ['Python', 'TypeScript', 'React', 'LangGraph', 'Node.js'],
 }
 
 const C = {
