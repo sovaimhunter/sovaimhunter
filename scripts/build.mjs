@@ -1,15 +1,12 @@
 // 生成 GitHub 主页动画卡片：assets/profile.svg（宽版）和 assets/profile-mobile.svg（手机版）
-// 用法：node scripts/build.mjs   （需要已登录的 gh，用来取 orca 的星数）
+// 用法：node scripts/build.mjs   （需要已登录的 gh 来读取主页贡献日历）
 import { execSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 
-const starsRaw = Number(execSync('gh api repos/stablyai/orca --jq .stargazers_count').toString())
-const stars = `${Math.floor(starsRaw / 1000)}k`
-
-// 语言比例：按自己的（非 fork）仓库主语言计数，含私有仓库，卡片上写明口径
+// Use only public repositories for the language breakdown.
 const repoLangs = JSON.parse(
   execSync(
-    'gh repo list sovaimhunter --source --limit 200 --json name,primaryLanguage'
+    'gh repo list sovaimhunter --source --visibility public --limit 200 --json name,primaryLanguage'
   ).toString()
 )
   .filter((r) => r.name !== 'sovaimhunter') // 主页仓库本身不算
@@ -39,57 +36,38 @@ const CHIP_ICON = {
 }
 
 // 贡献数据：含私有仓库（主页已打开 Private contributions，和主页上显示的口径一致）
-const calendar = JSON.parse(
+const viewer = JSON.parse(
   execSync(
-    `gh api graphql -f query='{viewer{contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}}}'`
+    `gh api graphql -f query='{viewer{login contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}}}'`
   ).toString()
-).data.viewer.contributionsCollection.contributionCalendar
-const allDays = calendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => d.contributionCount))
+).data.viewer
+if (viewer.login !== 'sovaimhunter') throw new Error('Sign in to gh as sovaimhunter before rebuilding.')
+const calendar = viewer.contributionsCollection.contributionCalendar
 const activity = {
   total: calendar.totalContributions,
-  activeDays: allDays.filter((c) => c > 0).length,
   // 只取完整的周（7 天），最近 16 周
   weeks: calendar.weeks
     .map((wk) => wk.contributionDays.map((d) => d.contributionCount))
     .filter((wk) => wk.length === 7)
     .slice(-16),
 }
-const heat = (c) =>
-  c === 0 ? '#ebe2cf' : c < 3 ? '#f5c77e' : c < 6 ? '#e9a23b' : c < 12 ? '#c97a12' : '#92520b'
-
 const data = {
   name: 'Vale',
   headline: 'Full-stack → AI Agent & RAG',
   meta: [
     'Master of IT @ The University of Melbourne · 2027 (expected)',
-    'ex-Full-stack Intern @ 龙腾科技 · React · Node.js · MongoDB',
+    'ex-Full-stack Intern @ 金匠时代 · React · Node.js · MongoDB',
   ],
   chips: ['Python', 'TypeScript', 'React', 'LangGraph', 'Milvus', 'Node.js'],
-  pr: {
-    repo: 'stablyai/orca',
-    stars,
-    number: '#62672',
-    title:
-      'fix(network): treat the IPv6 range 2001:2::/48 as non-public so MCP sign-in works under TUN Fake-IP',
-  },
-  project: {
-    name: 'InferAgent · 玄鉴',
-    desc: 'Reading agent for a long web novel: agent-written wiki, cited Q&A, reasoning evals.',
-    stats: [
-      ['1,665', 'chapters'],
-      ['42,666', 'notes'],
-      ['50', 'bios'],
-    ],
-  },
 }
 
 const C = {
-  bg: '#fbf8f1',
+  bg: '#faf8f0',
   border: '#e8dfcc',
-  panel: '#f4eee1',
-  ink: '#1f2a37',
-  muted: '#6b7280',
-  accent: '#b45309',
+  panel: '#f5f0e2',
+  ink: '#163c38',
+  muted: '#4b6560',
+  accent: '#216b60',
   chip: '#efe6d3',
 }
 
@@ -118,38 +96,15 @@ function build(W, mobile) {
   const out = []
   let y = 0
   let step = 0 // 入场动画依次延迟
-  const enter = () => `class="in" style="animation-delay:${(0.25 + step++ * 0.12).toFixed(2)}s"`
+  const enter = () => `class="in" style="animation-delay:${(step++ * 0.023).toFixed(2)}s"`
 
   // 名字
-  y = 58
+  y = 52
   out.push(`<text x="${pad}" y="${y}" font-size="34" font-weight="700" ${enter()}>${data.name}</text>`)
 
-  // 打字机效果的定位语：用裁剪矩形逐字露出，光标跟着走，12 秒一轮
-  y += 36
-  const mono = 17
-  const cw = mono * 0.6
-  const n = [...data.headline].length
-  const typeEnd = n * 0.09
-  const T = 12
-  const times = []
-  const widths = []
-  for (let i = 0; i <= n; i++) {
-    times.push((0.6 + i * 0.09) / T)
-    widths.push(i * cw)
-  }
-  times.push((T - 1.2) / T, (T - 0.6) / T)
-  widths.push(n * cw, 0)
-  const kt = ['0', ...times.map((t) => t.toFixed(4))].join(';')
-  const vals = ['0', ...widths.map((w) => w.toFixed(1))].join(';')
-  const xs = ['0', ...widths.map((w) => (pad + w + 2).toFixed(1))].join(';')
-  out.push(`<clipPath id="type"><rect x="${pad}" y="${y - mono}" height="${mono + 6}" width="0">
-<animate attributeName="width" dur="${T}s" repeatCount="indefinite" calcMode="discrete" keyTimes="${kt}" values="${vals}"/></rect></clipPath>`)
-  out.push(
-    `<text x="${pad}" y="${y}" class="mono" font-size="${mono}" fill="${C.accent}" textLength="${(n * cw).toFixed(1)}" clip-path="url(#type)">${esc(data.headline)}</text>`
-  )
-  out.push(`<rect y="${y - mono + 2}" width="2" height="${mono + 2}" fill="${C.accent}" class="cursor" x="${pad}">
-<animate attributeName="x" dur="${T}s" repeatCount="indefinite" calcMode="discrete" keyTimes="${kt}" values="${xs.replace(/^0;/, `${pad};`)}"/></rect>`)
-  void typeEnd
+  // Keep the role visible on first paint, including when animation is disabled.
+  y += 30
+  out.push(`<text x="${pad}" y="${y}" class="mono" font-size="16" font-weight="600" fill="${C.accent}">${esc(data.headline)}</text>`)
 
   // 学校与实习
   y += 14
@@ -177,21 +132,21 @@ function build(W, mobile) {
 <text x="${x + 31}" y="${y + 18}" font-size="12">${esc(c)}</text></g>`)
     x += w + 8
   }
-  y += chipH + 20
+  y += chipH + 16
 
-  // 四张面板，宽版两两并排，手机版上下排：语言比例、近期活跃、开源贡献、在做的项目
+  // Projects are native links in the README. The banner contains only the introduction and charts.
   const gap = 16
   const pw = mobile ? inner : (inner - gap) / 2
-  const ph = 128
-  const panels = [languagesPanel, activityPanel, prPanel, projectPanel]
+  const ph = 116
+  const panels = [languagesPanel, activityPanel]
   panels.forEach((fn, i) => {
     const col = mobile ? 0 : i % 2
     const row = mobile ? i : Math.floor(i / 2)
     const px = pad + col * (pw + gap)
     const py = y + row * (ph + gap)
-    const delay = 0.25 + step * 0.12
+    const delay = step * 0.023
     out.push(`<g ${enter()}><rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="12" fill="${C.panel}" stroke="${C.border}"/>
-${fn(px + 18, py, pw - 36, delay + 0.3)}</g>`)
+${fn(px + 18, py, pw - 36, delay)}</g>`)
   })
   const rows = mobile ? panels.length : panels.length / 2
   y += rows * ph + (rows - 1) * gap
@@ -199,20 +154,17 @@ ${fn(px + 18, py, pw - 36, delay + 0.3)}</g>`)
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="t d">
 <title id="t">${data.name} · ${esc(data.headline)}</title>
-<desc id="d">${esc(data.meta.join('. '))}. Merged PR ${data.pr.number} to ${data.pr.repo}. Building ${esc(data.project.name)}.</desc>
+<desc id="d">${esc(data.meta.join('. '))}. Main languages in public repositories and GitHub activity.</desc>
 <style>
 text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC",Arial,sans-serif}text:not([fill]){fill:${C.ink}}
 text.muted,tspan.muted{fill:${C.muted}}.mono{font-family:"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
 text.label{font-size:10.5px;letter-spacing:1.2px;font-weight:600;fill:${C.accent}}
-.in{opacity:0;animation:in .6s ease-out both}
-@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.fade{opacity:0;animation:fadeIn .5s ease-out both}@keyframes fadeIn{to{opacity:1}}
-.pop{transform-box:fill-box;transform-origin:center;animation:pop .35s ease-out both}
-@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.in{animation:in .45s ease-out both}
+@keyframes in{from{opacity:.86;transform:translateY(3px)}to{opacity:1;transform:none}}
+.fade{animation:fadeIn .5s ease-out both}@keyframes fadeIn{to{opacity:1}}
 .grow{transform-box:fill-box;transform-origin:left;animation:grow .7s ease-out both}
-@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.cursor{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.in,.grow,.fade,.pop,.cursor{animation:none;opacity:1}}
+@keyframes grow{from{transform:scaleX(.8)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.in,.grow,.fade{animation:none;opacity:1}}
 </style>
 <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="16" fill="${C.bg}" stroke="${C.border}"/>
 ${out.join('\n')}
@@ -225,82 +177,46 @@ function languagesPanel(x, y, w, delay) {
   const total = repoLangs.length
   const out = [
     `<text x="${x}" y="${y + 26}" class="label">PRIMARY LANGUAGES</text>`,
-    `<text x="${x + w}" y="${y + 26}" font-size="11" text-anchor="end" fill="${C.muted}">${total} repos · incl. private</text>`,
+    `<text x="${x + w}" y="${y + 26}" font-size="11" text-anchor="end" fill="${C.muted}">${total} public repos</text>`,
   ]
   let bx = x
   languages.forEach(([lang, n], i) => {
     const bw = (w * n) / total
     out.push(
-      `<rect x="${bx.toFixed(1)}" y="${y + 40}" width="${Math.max(bw - 3, 2).toFixed(1)}" height="10" rx="3" fill="${LANG_COLOR[lang] ?? '#9ca3af'}" class="grow" style="animation-delay:${(delay + i * 0.15).toFixed(2)}s"/>`
+      `<rect x="${bx.toFixed(1)}" y="${y + 40}" width="${Math.max(bw - 3, 2).toFixed(1)}" height="10" rx="3" fill="${LANG_COLOR[lang] ?? '#9ca3af'}" class="grow" style="animation-delay:${(delay + i * 0.06).toFixed(2)}s"/>`
     )
     bx += bw
   })
   const perRow = 3
-  languages.forEach(([lang, n], i) => {
+  languages.slice(0, 6).forEach(([lang, n], i) => {
     const lx = x + (i % perRow) * (w / perRow)
     const ly = y + 76 + Math.floor(i / perRow) * 22
-    out.push(`<g class="fade" style="animation-delay:${(delay + 0.4 + i * 0.1).toFixed(2)}s">
+    out.push(`<g class="fade" style="animation-delay:${(delay + i * 0.06).toFixed(2)}s">
 <circle cx="${lx + 4}" cy="${ly - 4}" r="4" fill="${LANG_COLOR[lang] ?? '#9ca3af'}"/>
 <text x="${lx + 13}" y="${ly}" font-size="12">${lang} <tspan font-weight="700">${n}</tspan></text></g>`)
   })
   return out.join('\n')
 }
 
-// 近期活跃：左边两个数字，右边最近 16 周的小热力图，格子按列从左往右亮起
-function activityPanel(x, y, w, delay) {
-  const cell = 9
-  const g = 3
-  const gridW = activity.weeks.length * (cell + g) - g
-  const gx = x + w - gridW
-  const gy = y + 36
-  const out = [
-    `<text x="${x}" y="${y + 26}" class="label">ACTIVITY</text>`,
-    `<text x="${x}" y="${y + 66}" font-size="24" font-weight="700">${activity.total}</text>`,
-    `<text x="${x}" y="${y + 82}" font-size="11" fill="${C.muted}">contributions / year</text>`,
-    `<text x="${x}" y="${y + 108}" font-size="16" font-weight="700">${activity.activeDays}<tspan font-size="11" font-weight="400" fill="${C.muted}"> active days</tspan></text>`,
-    `<text x="${gx + gridW}" y="${y + 26}" font-size="11" text-anchor="end" fill="${C.muted}">last 16 weeks</text>`,
-  ]
-  activity.weeks.forEach((week, col) => {
-    week.forEach((count, row) => {
-      out.push(
-        `<rect x="${gx + col * (cell + g)}" y="${gy + row * (cell + g)}" width="${cell}" height="${cell}" rx="2" fill="${heat(count)}" class="pop" style="animation-delay:${(delay + col * 0.06).toFixed(2)}s"/>`
-      )
-    })
-  })
-  return out.join('\n')
+// Totals follow the profile contribution calendar. The trend uses complete weeks.
+function activityPanel(x, y, w) {
+  const counts = activity.weeks.map((week) => week.reduce((sum, count) => sum + count, 0))
+  const peak = Math.max(1, ...counts)
+  const baseline = y + 96
+  const points = counts.map((count, index) => [
+    x + index * w / Math.max(1, counts.length - 1),
+    baseline - 31 * count / peak,
+  ])
+  const line = points.map(([px, py]) => `${px.toFixed(2)} ${py.toFixed(2)}`).join(' L ')
+  const plot = points.length > 1 ? `
+    <path d="M ${line} L ${x + w} ${baseline} H ${x} Z" fill="#d6e8da"/>
+    <path d="M ${line}" fill="none" stroke="${C.accent}" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="${points.at(-1)[0]}" cy="${points.at(-1)[1]}" r="2.7" fill="#a46a21"/>` : ''
+  return `<text x="${x}" y="${y + 26}" class="label">GITHUB ACTIVITY</text>
+    <text x="${x + w}" y="${y + 26}" font-size="11" text-anchor="end" fill="${C.muted}">${counts.length} full weeks</text>
+    <text x="${x}" y="${y + 48}" font-size="13" font-weight="600">${activity.total} contributions <tspan fill="${C.muted}" font-weight="400">· past year</tspan></text>
+    <path d="M ${x} ${baseline} H ${x + w}" stroke="${C.border}"/>${plot}`
 }
 
-function prPanel(x, y, w) {
-  const p = data.pr
-  const lines = wrap(p.title, 12, w).slice(0, 3)
-  return [
-    `<text x="${x}" y="${y + 26}" class="label">OPEN SOURCE · MERGED</text>`,
-    `<text x="${x}" y="${y + 50}" font-size="16" font-weight="700">${p.repo}</text>`,
-    `<text x="${x + w}" y="${y + 50}" font-size="13" text-anchor="end" class="muted">★ ${p.stars}  ${p.number}</text>`,
-    ...lines.map(
-      (l, i) => `<text x="${x}" y="${y + 74 + i * 17}" font-size="12" class="muted">${esc(l)}</text>`
-    ),
-  ].join('\n')
-}
-
-function projectPanel(x, y, w) {
-  const p = data.project
-  const desc = wrap(p.desc, 12, w).slice(0, 2)
-  const sw = w / p.stats.length
-  return [
-    `<text x="${x}" y="${y + 26}" class="label">BUILDING · LIVE DEMO</text>`,
-    `<text x="${x}" y="${y + 50}" font-size="16" font-weight="700">${esc(p.name)}</text>`,
-    ...desc.map(
-      (l, i) => `<text x="${x}" y="${y + 70 + i * 16}" font-size="12" class="muted">${esc(l)}</text>`
-    ),
-    ...p.stats.map(
-      ([num, unit], i) =>
-        `<text x="${x + i * sw}" y="${y + 114}" font-size="17" font-weight="700">${num}<tspan font-size="11" font-weight="400" class="muted"> ${unit}</tspan></text>`
-    ),
-  ].join('\n')
-}
-
-const root = new URL('..', import.meta.url).pathname
-writeFileSync(`${root}assets/profile.svg`, build(800, false))
-writeFileSync(`${root}assets/profile-mobile.svg`, build(420, true))
-console.log('ok, orca stars', starsRaw)
+writeFileSync(new URL('../assets/profile.svg', import.meta.url), build(800, false))
+writeFileSync(new URL('../assets/profile-mobile.svg', import.meta.url), build(420, true))

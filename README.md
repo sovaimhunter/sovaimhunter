@@ -1,8 +1,10 @@
 <picture>
-  <source media="(max-width: 600px)" srcset="https://github.com/sovaimhunter/sovaimhunter/raw/main/assets/profile-mobile.svg" />
-  <img src="https://github.com/sovaimhunter/sovaimhunter/raw/main/assets/profile.svg" width="800" alt="Vale · Full-stack → AI Agent & RAG. Master of IT at The University of Melbourne (2027, expected). Merged PR #62672 to stablyai/orca. Building InferAgent." />
+  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg" />
+  <img src="assets/profile.svg" width="800" alt="Vale, full-stack engineer focused on AI agents and RAG. Master of IT at the University of Melbourne, expected 2027. Charts show primary languages in public repositories and recent GitHub activity." />
 </picture>
 
-- **Open source:** [stablyai/orca#62672](https://github.com/stablyai/orca/pull/62672) — fixed MCP sign-in under TUN Fake-IP (merged)
-- **Building:** [InferAgent · 玄鉴](https://github.com/sovaimhunter/InferAgent) — an AI reading agent with cited answers. [Try it live](https://xuanjian.wentaoqi.cn) · [source](https://github.com/sovaimhunter/InferAgent)
-- **Also:** [midCut](https://github.com/sovaimhunter/midCut) — YouTube → Chinese subtitles → Bilibili, as a macOS app
+**Building** — [InferAgent](https://github.com/sovaimhunter/InferAgent), a RAG system that answers questions over long documents and cites its evidence.
+
+**Open source** — [Orca #62672](https://github.com/stablyai/orca/pull/62672), a merged fix that restores MCP sign-in under TUN Fake-IP when IPv6 is enabled.
+
+**Also** — [midCut](https://github.com/sovaimhunter/midCut), a macOS tool for creating Chinese subtitles and publishing videos to Bilibili.
