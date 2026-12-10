@@ -56,7 +56,7 @@ const data = {
   headline: 'Full-stack → AI Agent & RAG',
   meta: [
     'Master of IT @ The University of Melbourne · 2027 (expected)',
-    'ex-Full-stack Intern @ 金匠时代 · React · Node.js · MongoDB',
+    'B.Eng. CS @ Guangdong University of Technology',
   ],
   chips: ['Python', 'TypeScript', 'React', 'LangGraph', 'Milvus', 'Node.js'],
 }
