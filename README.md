@@ -5,5 +5,4 @@
 
 - **Open source:** [stablyai/orca#62672](https://github.com/stablyai/orca/pull/62672) — fixed MCP sign-in under TUN Fake-IP (merged)
 - **Building:** [InferAgent · 玄鉴](https://github.com/sovaimhunter/InferAgent) — an AI reading agent with cited answers. [Try it live](https://xuanjian.wentaoqi.cn) · [source](https://github.com/sovaimhunter/InferAgent)
-
 - **Also:** [midCut](https://github.com/sovaimhunter/midCut) — YouTube → Chinese subtitles → Bilibili, as a macOS app
