@@ -29,6 +29,34 @@ const LANG_COLOR = {
   MDX: '#fcb32c',
 }
 
+const CHIP_ICON = {
+  Python: ['Py', '#3572A5'],
+  TypeScript: ['TS', '#3178c6'],
+  React: ['⚛', '#149eca'],
+  LangGraph: ['LG', '#2f6f63'],
+  Milvus: ['Mv', '#0ea5e9'],
+  'Node.js': ['N', '#5fa04e'],
+}
+
+// 贡献数据：含私有仓库（主页已打开 Private contributions，和主页上显示的口径一致）
+const calendar = JSON.parse(
+  execSync(
+    `gh api graphql -f query='{viewer{contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}}}'`
+  ).toString()
+).data.viewer.contributionsCollection.contributionCalendar
+const allDays = calendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => d.contributionCount))
+const activity = {
+  total: calendar.totalContributions,
+  activeDays: allDays.filter((c) => c > 0).length,
+  // 只取完整的周（7 天），最近 16 周
+  weeks: calendar.weeks
+    .map((wk) => wk.contributionDays.map((d) => d.contributionCount))
+    .filter((wk) => wk.length === 7)
+    .slice(-16),
+}
+const heat = (c) =>
+  c === 0 ? '#ebe2cf' : c < 3 ? '#f5c77e' : c < 6 ? '#e9a23b' : c < 12 ? '#c97a12' : '#92520b'
+
 const data = {
   name: 'Vale',
   headline: 'Full-stack → AI Agent & RAG',
@@ -132,88 +160,114 @@ function build(W, mobile) {
     }
   }
 
-  // 技术标签
+  // 技术标签：左边一个带缩写的彩色小方块
   y += 16
   let x = pad
-  const chipH = 26
+  const chipH = 28
   for (const c of data.chips) {
-    const w = textWidth(c, 12) + 22
+    const [abbr, color] = CHIP_ICON[c] ?? [c[0], '#9ca3af']
+    const w = textWidth(c, 12) + 44
     if (x + w > pad + inner) {
       x = pad
       y += chipH + 8
     }
-    out.push(`<g ${enter()}><rect x="${x}" y="${y}" width="${w.toFixed(1)}" height="${chipH}" rx="13" fill="${C.chip}"/>
-<text x="${(x + w / 2).toFixed(1)}" y="${y + 17}" font-size="12" text-anchor="middle">${esc(c)}</text></g>`)
+    out.push(`<g ${enter()}><rect x="${x}" y="${y}" width="${w.toFixed(1)}" height="${chipH}" rx="7" fill="${C.chip}" stroke="${C.border}"/>
+<rect x="${x + 6}" y="${y + 5}" width="18" height="18" rx="4" fill="${color}"/>
+<text x="${x + 15}" y="${y + 17.5}" font-size="${abbr.length > 1 ? 8.5 : 11}" font-weight="700" text-anchor="middle" fill="#fff">${esc(abbr)}</text>
+<text x="${x + 31}" y="${y + 18}" font-size="12">${esc(c)}</text></g>`)
     x += w + 8
   }
-  y += chipH + 24
+  y += chipH + 20
 
-  // 语言比例条：按仓库数分段，从左往右依次长出来
-  if (languages.length) {
-    const total = repoLangs.length
-    out.push(
-      `<text x="${pad}" y="${y}" class="label">LANGUAGES</text>`,
-      `<text x="${pad + inner}" y="${y}" font-size="11" text-anchor="end" fill="${C.muted}">by ${total} repos · incl. private</text>`
-    )
-    y += 10
-    let bx = pad
-    languages.forEach(([lang, n], i) => {
-      const w = (inner * n) / total
-      out.push(
-        `<rect x="${bx.toFixed(1)}" y="${y}" width="${Math.max(w - 2, 1).toFixed(1)}" height="8" rx="2" fill="${LANG_COLOR[lang] ?? '#9ca3af'}" class="grow" style="animation-delay:${(0.9 + i * 0.12).toFixed(2)}s"/>`
-      )
-      bx += w
-    })
-    y += 26
-    let lx = pad
-    for (const [lang, n] of languages) {
-      const label = `${lang} ${n}`
-      const w = textWidth(label, 12) + 26
-      if (lx + w > pad + inner) {
-        lx = pad
-        y += 20
-      }
-      out.push(
-        `<circle cx="${lx + 4}" cy="${y - 4}" r="4" fill="${LANG_COLOR[lang] ?? '#9ca3af'}"/>`,
-        `<text x="${lx + 13}" y="${y}" font-size="12">${lang} <tspan fill="${C.muted}">${n}</tspan></text>`
-      )
-      lx += w
-    }
-    y += 22
-  }
-
-  // 两张面板：开源贡献 + 在做的项目（宽版并排，手机版上下排）
+  // 四张面板，宽版两两并排，手机版上下排：语言比例、近期活跃、开源贡献、在做的项目
   const gap = 16
   const pw = mobile ? inner : (inner - gap) / 2
   const ph = 128
-  const panels = [prPanel, projectPanel]
+  const panels = [languagesPanel, activityPanel, prPanel, projectPanel]
   panels.forEach((fn, i) => {
-    const px = mobile ? pad : pad + i * (pw + gap)
-    const py = mobile ? y + i * (ph + gap) : y
+    const col = mobile ? 0 : i % 2
+    const row = mobile ? i : Math.floor(i / 2)
+    const px = pad + col * (pw + gap)
+    const py = y + row * (ph + gap)
+    const delay = 0.25 + step * 0.12
     out.push(`<g ${enter()}><rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="12" fill="${C.panel}" stroke="${C.border}"/>
-${fn(px + 18, py, pw - 36)}</g>`)
+${fn(px + 18, py, pw - 36, delay + 0.3)}</g>`)
   })
-  y += mobile ? ph * 2 + gap : ph
+  const rows = mobile ? panels.length : panels.length / 2
+  y += rows * ph + (rows - 1) * gap
   const H = y + 28
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="t d">
 <title id="t">${data.name} · ${esc(data.headline)}</title>
 <desc id="d">${esc(data.meta.join('. '))}. Merged PR ${data.pr.number} to ${data.pr.repo}. Building ${esc(data.project.name)}.</desc>
 <style>
-text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC",Arial,sans-serif;fill:${C.ink}}
-.muted{fill:${C.muted}}.mono{font-family:"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
-.label{font-size:10.5px;letter-spacing:1.2px;font-weight:600;fill:${C.accent}}
+text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC",Arial,sans-serif}text:not([fill]){fill:${C.ink}}
+text.muted,tspan.muted{fill:${C.muted}}.mono{font-family:"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+text.label{font-size:10.5px;letter-spacing:1.2px;font-weight:600;fill:${C.accent}}
 .in{opacity:0;animation:in .6s ease-out both}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fade{opacity:0;animation:fadeIn .5s ease-out both}@keyframes fadeIn{to{opacity:1}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .35s ease-out both}
+@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
 .grow{transform-box:fill-box;transform-origin:left;animation:grow .7s ease-out both}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .cursor{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.in,.grow,.cursor{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.in,.grow,.fade,.pop,.cursor{animation:none;opacity:1}}
 </style>
 <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="16" fill="${C.bg}" stroke="${C.border}"/>
 ${out.join('\n')}
 </svg>
 `
+}
+
+// 语言比例：分段条从左往右依次长出来，图例跟着淡入
+function languagesPanel(x, y, w, delay) {
+  const total = repoLangs.length
+  const out = [
+    `<text x="${x}" y="${y + 26}" class="label">PRIMARY LANGUAGES</text>`,
+    `<text x="${x + w}" y="${y + 26}" font-size="11" text-anchor="end" fill="${C.muted}">${total} repos · incl. private</text>`,
+  ]
+  let bx = x
+  languages.forEach(([lang, n], i) => {
+    const bw = (w * n) / total
+    out.push(
+      `<rect x="${bx.toFixed(1)}" y="${y + 40}" width="${Math.max(bw - 3, 2).toFixed(1)}" height="10" rx="3" fill="${LANG_COLOR[lang] ?? '#9ca3af'}" class="grow" style="animation-delay:${(delay + i * 0.15).toFixed(2)}s"/>`
+    )
+    bx += bw
+  })
+  const perRow = 3
+  languages.forEach(([lang, n], i) => {
+    const lx = x + (i % perRow) * (w / perRow)
+    const ly = y + 76 + Math.floor(i / perRow) * 22
+    out.push(`<g class="fade" style="animation-delay:${(delay + 0.4 + i * 0.1).toFixed(2)}s">
+<circle cx="${lx + 4}" cy="${ly - 4}" r="4" fill="${LANG_COLOR[lang] ?? '#9ca3af'}"/>
+<text x="${lx + 13}" y="${ly}" font-size="12">${lang} <tspan font-weight="700">${n}</tspan></text></g>`)
+  })
+  return out.join('\n')
+}
+
+// 近期活跃：左边两个数字，右边最近 16 周的小热力图，格子按列从左往右亮起
+function activityPanel(x, y, w, delay) {
+  const cell = 9
+  const g = 3
+  const gridW = activity.weeks.length * (cell + g) - g
+  const gx = x + w - gridW
+  const gy = y + 36
+  const out = [
+    `<text x="${x}" y="${y + 26}" class="label">ACTIVITY</text>`,
+    `<text x="${x}" y="${y + 66}" font-size="24" font-weight="700">${activity.total}</text>`,
+    `<text x="${x}" y="${y + 82}" font-size="11" fill="${C.muted}">contributions / year</text>`,
+    `<text x="${x}" y="${y + 108}" font-size="16" font-weight="700">${activity.activeDays}<tspan font-size="11" font-weight="400" fill="${C.muted}"> active days</tspan></text>`,
+    `<text x="${gx + gridW}" y="${y + 26}" font-size="11" text-anchor="end" fill="${C.muted}">last 16 weeks</text>`,
+  ]
+  activity.weeks.forEach((week, col) => {
+    week.forEach((count, row) => {
+      out.push(
+        `<rect x="${gx + col * (cell + g)}" y="${gy + row * (cell + g)}" width="${cell}" height="${cell}" rx="2" fill="${heat(count)}" class="pop" style="animation-delay:${(delay + col * 0.06).toFixed(2)}s"/>`
+      )
+    })
+  })
+  return out.join('\n')
 }
 
 function prPanel(x, y, w) {
