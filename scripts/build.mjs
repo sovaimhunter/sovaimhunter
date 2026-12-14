@@ -52,6 +52,7 @@ const activity = {
 }
 const data = {
   name: 'Vale',
+  site: 'wentaoqi.cn',
   headline: 'Full-stack → AI Agent & RAG',
   meta: [
     'Master of IT @ The University of Melbourne · 2027 (expected)',
@@ -100,6 +101,8 @@ function build(W, mobile) {
   // 名字
   y = 52
   out.push(`<text x="${pad}" y="${y}" font-size="34" font-weight="700" ${enter()}>${data.name}</text>`)
+  // 右上角博客链接（整张卡片在 README 里包了一层 <a>，点击跳到博客）
+  out.push(`<text x="${W - pad}" y="${y - 8}" font-size="14" text-anchor="end" fill="${C.accent}">${data.site} ↗</text>`)
 
   // Keep the role visible on first paint, including when animation is disabled.
   y += 30
